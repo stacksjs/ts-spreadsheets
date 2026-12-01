@@ -1,3 +1,19 @@
+[Compare changes](https://github.com/stacksjs/ts-spreadsheets/compare/v0.2.5...v0.2.6)
+
+## 🐛 Bug Fixes
+
+- make contributor Git hooks opt-in ([c65b597](https://github.com/stacksjs/ts-spreadsheets/commit/c65b597)) _(by Chris Breuer)_ ([stacksjs/stacks#3383](https://github.com/stacksjs/stacks/issues/3383))
+
+## 🔧 Chores
+
+- run bun-git-hooks and @stacksjs/logsmith, not the unrelated npm 'git-hooks' and 'logsmith' ([84aea69](https://github.com/stacksjs/ts-spreadsheets/commit/84aea69)) _(by Chris)_
+- release through @stacksjs/bumpx, not the unrelated npm 'bumpx' ([009df70](https://github.com/stacksjs/ts-spreadsheets/commit/009df70)) _(by Chris)_
+
+## Contributors
+
+- _Chris_
+- _Chris Breuer_
+
 [Compare changes](https://github.com/stacksjs/ts-spreadsheets/compare/v0.2.4...v0.2.5)
 
 ## 🐛 Bug Fixes
