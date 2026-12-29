@@ -127,7 +127,13 @@ export function createSpreadsheet(data: Workbook, options: SpreadsheetOptions = 
 function csvCell(cell: string | number): string {
   let text = String(cell ?? '')
 
-  if (text !== '' && '=+-@'.includes(text[0]!))
+  // A finite number is a value, not a formula: -5 is negative five, and
+  // prefixing it would make the cell text. Only strings can carry a formula,
+  // so a string such as '-1' is still prefixed. This matches the PHP sibling,
+  // which writes int|float cells as plain numbers.
+  const isFiniteNumber = typeof cell === 'number' && Number.isFinite(cell)
+
+  if (!isFiniteNumber && text !== '' && '=+-@'.includes(text[0]!))
     text = `\t${text}`
 
   // A lone carriage return breaks a row for the same reason a newline does,
@@ -454,12 +460,70 @@ export function generateExcelContent(content: Workbook): Uint8Array {
   ])
 }
 
+/**
+ * Split CSV text into rows of raw fields, honouring RFC 4180 quoting.
+ *
+ * A quoted field may contain commas, line breaks and doubled quotes, so the
+ * text cannot simply be split on '\n' and ','. Line breaks are '\n', '\r\n'
+ * or a lone '\r'. The fields are returned exactly as written, quotes
+ * included, so the caller can apply the same trimming and unquoting as before.
+ */
+function parseCsvRows(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let inQuotes = false
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!
+
+    if (inQuotes) {
+      field += char
+      if (char === '"') {
+        if (text[i + 1] === '"') {
+          field += '"'
+          i++
+        }
+        else {
+          inQuotes = false
+        }
+      }
+      continue
+    }
+
+    if (char === '"') {
+      inQuotes = true
+      field += char
+    }
+    else if (char === ',') {
+      row.push(field)
+      field = ''
+    }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[i + 1] === '\n')
+        i++
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
+    }
+    else {
+      field += char
+    }
+  }
+
+  row.push(field)
+  rows.push(row)
+
+  return rows
+}
+
 export async function csvToContent(csvPath: string): Promise<Content> {
   const csvContent = await readFile(csvPath, 'utf-8')
 
-  // Split into lines and parse CSV
-  const lines = csvContent.split('\n').map(line =>
-    line.split(',').map((cell) => {
+  // Parse rows and cells, keeping quoted commas and line breaks inside a cell
+  const lines = parseCsvRows(csvContent).map(cells =>
+    cells.map((cell) => {
       const trimmed = cell.trim()
       // Remove quotes if present
       if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
